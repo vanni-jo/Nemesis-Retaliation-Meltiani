@@ -34,8 +34,10 @@ aside button.t{background:#04262a;color:#fff;border:1px solid #2e7d7a;border-rad
 .rr{display:flex;gap:5px;justify-content:center}
 .rcard{width:66px;height:calc(var(--sq)*3 + 12px);background:#fff;color:#000;border:2px solid #000;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 2px;text-align:center}
 .rcard span{font-size:8.5px}#lock{position:fixed;inset:0;z-index:900}#lock[hidden]{display:none}.fly{position:fixed;z-index:1000;margin:0;pointer-events:none}.fly span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px}.face img{max-width:68%;max-height:52%;object-fit:contain}.face b{font:700 10px/1.1 Arial,sans-serif;text-transform:uppercase;margin-top:3px}
-label.num{display:block;font-size:13px;margin:6px 0}
-label.num input{width:70px;margin-left:6px;background:#04262a;color:#fff;border:1px solid #2e7d7a;border-radius:5px;padding:5px;font:inherit}
+.numrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:13px}
+.nums{display:flex;gap:4px}
+.nbtn{width:30px;height:30px;padding:0;margin:0;background:#04262a;color:#fff;border:2px solid #000;border-radius:6px;font:700 16px/1 Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.nbtn.on{background:var(--sel);color:#000}
 button:focus-visible,input:focus-visible,svg [tabindex]:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
 #mapWrap{min-width:0;min-height:0;padding:8px;position:relative;display:flex;flex-direction:column}
 #map{width:100%;flex:1 1 0;min-height:0;display:block}
@@ -47,7 +49,7 @@ button:focus-visible,input:focus-visible,svg [tabindex]:focus-visible{outline:3p
 .smenu{height:100%;display:flex;align-items:center;overflow:hidden;max-width:0;visibility:hidden;transition:max-width .3s ease,visibility 0s .3s}
 .set.open .smenu{max-width:84px;visibility:visible;transition:max-width .3s ease}
 .ng{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;background:#b3b3b3;color:#000;border:0;border-radius:6px;font:500 9.6px/1.15 Arial,sans-serif;padding:0 8.4px;margin-right:6px;white-space:nowrap}
-#gear{width:27.6px;height:27.6px;flex:none;background:transparent;border:0;border-radius:6px;display:grid;place-items:center;color:#111}
+#gear{width:27.6px;height:27.6px;flex:none;background:transparent;border:0;border-radius:6px;padding:0;margin:0;line-height:0;display:flex;align-items:center;justify-content:center;color:#111}#gear svg{display:block}
 .start{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .start input{width:100%;background:#04262a;color:#fff;border:1px solid #2e7d7a;border-radius:6px;padding:9px;font:15px Arial,sans-serif}
 .go{align-self:center;background:#fff;color:#000;border:3px solid #000;border-radius:10px;font:700 16px Arial,sans-serif;padding:10px 34px;cursor:pointer;margin-top:4px}
@@ -81,9 +83,11 @@ const ZL=[X0+P+A,X0+1.5*P-A],ZR=[X0+3*P-A,X0+2.5*P+A],zone=(q,r)=>{const x=px(q,
 const dir=d=>[Math.cos(d*Math.PI/180),Math.sin(d*Math.PI/180)];
 const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const room=(id,q,r,key,fixed)=>{const[x,y]=px(q,r);return{id,t:"r",q,r,x,y,key,fixed,slots:[0,0,0,0,0,0]}};
-const fresh=()=>({nodes:[room(0,-1,2,"landing",1),room(1,2,0,"hiber",1)],sel:null,dot:null,d:{},bag:{vuoto:1,giovane:2,sparaonde:3,squamato:0,mente:0},pl:null,pend:null,msg:"",nid:2});
+function ensureFixed(st=S){st.nodes.filter(n=>n.t=="r"&&n.fixed).forEach(fr=>{DIRS.forEach(([dq,dr],k)=>{const q=fr.q+dq,r=fr.r+dr;if(!ok(q,r))return;const[nx,ny]=px(q,r),mx=(fr.x+nx)/2,my=(fr.y+ny)/2,rm=st.nodes.find(n=>n.t=="r"&&n.q==q&&n.r==r);let c=st.nodes.find(x=>x.t=="c"&&((x.a==fr.id&&x.k==k)||(Math.abs(x.x-mx)<1&&Math.abs(x.y-my)<1)));if(!c){c={id:st.nid++,t:"c",a:fr.id,b:rm?rm.id:null,k,x:mx,y:my,ang:k*60,num:"",fixed:1};st.nodes.push(c)}else{c.fixed=1;c.a=fr.id;c.b=rm?rm.id:null;c.k=k;c.ang=k*60}fr.slots[k]=1;if(rm)rm.slots[(k+3)%6]=1})});return st}
+const fresh=()=>ensureFixed({nodes:[room(0,-1,2,"landing",1),room(1,2,0,"hiber",1)],sel:null,dot:null,d:{},bag:{vuoto:1,giovane:2,sparaonde:3,squamato:0,mente:0},pl:null,pend:null,msg:"",nid:2});
 let S;try{S=JSON.parse(localStorage.getItem("meltiani4"))||fresh()}catch(e){S=fresh()}
 if(S.players!=null&&!S.pl)S.pl=Array.from({length:S.players},(_,i)=>({name:"Giocatore "+(i+1),dmg:false}));
+ensureFixed(S);
 const save=()=>{try{localStorage.setItem("meltiani4",JSON.stringify(S))}catch(e){}};
 const N=id=>S.nodes.find(n=>n.id==id),occ=(q,r)=>S.nodes.some(n=>n.t=="r"&&n.q==q&&n.r==r);
 const wrap=s=>{const l=[];let c="";s.split(" ").forEach(w=>{if((c+" "+w).trim().length>11&&c){l.push(c);c=w}else c=(c+" "+w).trim()});l.push(c);return l};
@@ -110,9 +114,11 @@ function drawMap(){let c="",dots="",t="";
  S.nodes.forEach(n=>{const on=n.id==S.sel,st=`stroke="${on?"var(--sel)":"var(--edge)"}" stroke-width="${on?4:1.5}"`,
   info=[sum(n.id,INTR)?`👾${sum(n.id,INTR)}`:"",sum(n.id,RES)?`B${(S.d[n.id]||{}).bozzolo||0} P${(S.d[n.id]||{}).pila||0}`:""].filter(Boolean).join(" ");
   if(n.t=="c"){c+=`<g tabindex="0" role="button" data-tile="${n.id}" aria-label="Corridoio ${esc(n.num)}" style="cursor:pointer"><rect x="${-L/2}" y="${-CW/2}" width="${L}" height="${CW}" transform="translate(${n.x},${n.y}) rotate(${n.ang})" fill="#000" ${st}/>
-   <text x="${n.x}" y="${n.y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe600">${esc(n.num||"?")}</text>${info?`<text x="${n.x}" y="${n.y+CW/2+10}" text-anchor="middle" font-size="9" fill="#f6a0a0">${esc(info)}</text>`:""}</g>`;return}
-  n.slots.forEach((u,k)=>{if(u)return;const[dq,dr]=DIRS[k],q=n.q+dq,r=n.r+dr;if(!ok(q,r)||occ(q,r))return;const[nx,ny]=px(q,r),on=S.dot&&S.dot.n==n.id&&S.dot.k==k;
-   dots+=`<rect tabindex="0" role="button" aria-label="Punto di collegamento libero" data-dot="${n.id}:${k}" x="${-L/2}" y="${-CW/2}" width="${L}" height="${CW}" transform="translate(${(n.x+nx)/2},${(n.y+ny)/2}) rotate(${k*60})" fill="#000" fill-opacity="${on?.7:.45}" stroke="#fff" stroke-opacity="${on?1:.6}" stroke-width="${on?3:1.5}" ${on?"":'stroke-dasharray="5 3"'} style="cursor:pointer"/>`});
+   <text x="${n.x}" y="${n.y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe600">${esc(n.num||"?")}</text>${info?`<text x="${n.x}" y="${n.y+CW/2+10}" text-anchor="middle" font-size="9" fill="#f6a0a0">${esc(info)}</text>`:""}</g>`;
+   if(n.fixed&&n.b==null){const fr=N(n.a);if(fr){const[dq,dr]=DIRS[n.k],q=fr.q+dq,r=fr.r+dr;if(ok(q,r)&&!occ(q,r)){const[nx,ny]=px(q,r),don=S.dot&&S.dot.n==fr.id&&S.dot.k==n.k;
+    dots+=`<polygon tabindex="0" role="button" aria-label="Esplora stanza collegata" data-dot="${fr.id}:${n.k}" points="${hex}" transform="translate(${nx},${ny})" fill="#000" fill-opacity="${don?.55:.22}" stroke="#fff" stroke-opacity="${don?1:.35}" stroke-width="${don?3:1.5}" style="cursor:pointer"/>`}}}return}
+  n.slots.forEach((u,k)=>{if(u)return;const[dq,dr]=DIRS[k],q=n.q+dq,r=n.r+dr;if(!ok(q,r)||occ(q,r))return;const[nx,ny]=px(q,r),don=S.dot&&S.dot.n==n.id&&S.dot.k==k;
+   dots+=`<rect tabindex="0" role="button" aria-label="Punto di collegamento libero" data-dot="${n.id}:${k}" x="${-L/2}" y="${-CW/2}" width="${L}" height="${CW}" transform="translate(${(n.x+nx)/2},${(n.y+ny)/2}) rotate(${k*60})" fill="#000" fill-opacity="${don?.55:.22}" stroke="#fff" stroke-opacity="${don?1:.35}" stroke-width="${don?3:1.5}" style="cursor:pointer"/>`});
   const ls=wrap(NAME[n.key]),fs=Math.max(...ls.map(s=>s.length))>12?7.2:8.5,y0=-(ls.length-1)*5-4;
   t+=`<g tabindex="0" role="button" data-tile="${n.id}" aria-label="${esc(NAME[n.key])}" style="cursor:pointer"><polygon points="${hex}" transform="translate(${n.x},${n.y})" fill="${n.fixed?"#16222a":"#000"}" ${st}/>
   ${ls.map((s,i)=>`<text x="${n.x}" y="${n.y+y0+i*10}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="#fff">${esc(s)}</text>`).join("")}
@@ -125,18 +131,17 @@ function home(){let h=hd("Sacchetto","#c4c400");
  h+=`<div class="bag"><button class="circ" data-a="inc" ${S.pend?"disabled":""}>Incontro</button><button class="circ" data-a="dev" ${S.pend?"disabled":""}>Sviluppo</button></div>`+msg();
  if(S.pend)h+=`<div class="msg">Estratto: <b>${T[S.pend]}</b>. Tocca la stanza o il corridoio in cui compare.<div class="row"><button class="t" data-a="cancel">Annulla</button></div></div>`;
  return h}
-function tile(){const n=N(S.sel),o=S.d[n.id]||{},lone=S.nodes.filter(c=>c.t=="c"&&(c.a==n.id||c.b==n.id)).length==1;
+function tile(){const n=N(S.sel),o=S.d[n.id]||{};
  let h=hd(n.t=="r"?esc(NAME[n.key]):"Corridoio","#fff")+msg();
- if(n.t=="c")h+=`<label class="num">Numero tiro rumore<input id="cn" type="number" min="1" max="9" value="${esc(n.num)}"></label>`;
+ if(n.t=="c")h+=`<div class="numrow"><span>Numero tiro rumore</span><div class="nums" role="group" aria-label="Numero tiro rumore">${[1,2,3,4].map(v=>`<button type="button" class="nbtn${String(n.num)==String(v)?" on":""}" data-a="cn:${v}" aria-pressed="${String(n.num)==String(v)}">${v}</button>`).join("")}</div></div>`+(n.fixed&&n.b==null?`<div class="row" style="margin-bottom:6px"><button class="t" data-a="exp">Esplora stanza</button></div>`:"");
  h+=hd("Intrusi","#111")+INTR.map(([k,l,im])=>`<div class="irow"><div class="icard"><div class="imgbox">${im?`<img src="${IMG[im]}" style="${SZ[im]||""}" alt="">`:""}</div><span>${l}</span></div><div class="i3"><button data-a="d:${k}:1" aria-label="Aggiungi ${l}">+</button><div class="nb">${o[k]||0}</div><button data-a="d:${k}:-1" aria-label="Togli ${l}">−</button></div></div>`).join("");
  h+=hd("Resti","#f01515")+`<div class="rest">${RES.map(([k,l,im])=>`<div class="rr"><div class="rcard"><div class="imgbox"><img src="${IMG[im]}" alt=""></div><span>${l}</span></div><div class="col"><button data-a="d:${k}:1" aria-label="Aggiungi ${l}">+</button><div class="nb">${o[k]||0}</div><button data-a="d:${k}:-1" aria-label="Togli ${l}">−</button></div></div>`).join("")}</div>`;
- return h+`<div class="row" style="margin-top:12px"><button class="t" data-a="close">Chiudi</button>${n.t=="r"&&!n.fixed&&lone?`<button class="t" data-a="del">Rimuovi stanza</button>`:""}</div>`}
+ return h+`<div class="row" style="margin-top:12px"><button class="t" data-a="close">Chiudi</button>${canDel(n)?`<button class="t" data-a="del">Rimuovi stanza</button>`:""}</div>`}
 function explore(){const o=N(S.dot.n),[dq,dr]=DIRS[S.dot.k],z=zone(o.q+dq,o.r+dr),used=new Set(S.nodes.filter(n=>n.t=="r").map(n=>n.key));
  let h=hd("Esplorazione","#7a35ff")+`<div class="row"><button class="t" data-a="cdot">Annulla</button></div>`;
  for(const s of ["A","B","C","?"])h+=hd("Tessere "+s,"#fff")+`<div class="hexgrid">${CAT[s].map(([k,n])=>`<button class="hexb" data-a="pick:${k}" ${used.has(k)||(s!="?"&&s!=z)?"disabled":""}>${hy(n)}</button>`).join("")}</div>`;
  return h}
-function side(){const a=$("side"),top=a.scrollTop;a.innerHTML=S.dot?explore():S.sel!=null?tile():home();a.scrollTop=top;
- const cn=$("cn");if(cn)cn.oninput=e=>{N(S.sel).num=e.target.value;drawMap();save()}}
+function side(){const a=$("side"),top=a.scrollTop;a.innerHTML=S.dot?explore():S.sel!=null?tile():home();a.scrollTop=top}
 function start(){const names=[...document.querySelectorAll("#side input[data-p]")].map(i=>i.value.trim()).filter(Boolean);
  if(!names.length){$("hint").textContent="Inserisci almeno un nome.";return false}
  S.pl=names.map(name=>({name,dmg:false}));S.bag={vuoto:1,giovane:2,sparaonde:3+names.length,squamato:0,mente:0};return true}
@@ -151,12 +156,20 @@ $("newg").onclick=()=>{if(busy)return;const b=$("newg");if(!b.dataset.s){b.datas
  S=fresh();$("set").classList.remove("open");$("gear").setAttribute("aria-expanded","false");ngReset();all()};
 $("side").onkeydown=e=>{if(e.key=="Enter"&&e.target.dataset.p&&!busy&&start())all()};
 
-function place(key){const o=N(S.dot.n),k=S.dot.k,[dq,dr]=DIRS[k],rm=room(S.nid++,o.q+dq,o.r+dr,key,0);
- rm.slots[(k+3)%6]=1;o.slots[k]=1;
- S.nodes.push(rm,{id:S.nid++,t:"c",a:o.id,b:rm.id,k,x:(o.x+rm.x)/2,y:(o.y+rm.y)/2,ang:k*60,num:""});
+function place(key){const o=N(S.dot.n),k=S.dot.k,[dq,dr]=DIRS[k],nq=o.q+dq,nr=o.r+dr,rm=room(S.nid++,nq,nr,key,0);
+ S.nodes.push(rm);
+ const fc=S.nodes.find(c=>c.t=="c"&&c.a==o.id&&c.k==k);
+ if(fc)fc.b=rm.id;
+ else{o.slots[k]=1;S.nodes.push({id:S.nid++,t:"c",a:o.id,b:rm.id,k,x:(o.x+rm.x)/2,y:(o.y+rm.y)/2,ang:k*60,num:""})}
+ rm.slots[(k+3)%6]=1;
+ S.nodes.forEach(c=>{if(c.t=="c"&&c.fixed&&c.b==null){const fr=N(c.a);if(fr){const[fdq,fdr]=DIRS[c.k];if(fr.q+fdq==nq&&fr.r+fdr==nr){c.b=rm.id;rm.slots[(c.k+3)%6]=1}}}});
  S.dot=null;S.sel=rm.id;S.msg="";all()}
-function del(){const n=N(S.sel),c=S.nodes.find(c=>c.t=="c"&&(c.a==n.id||c.b==n.id)),o=N(c.a==n.id?c.b:c.a);
- o.slots[c.a==o.id?c.k:(c.k+3)%6]=0;S.nodes=S.nodes.filter(x=>x!=n&&x!=c);delete S.d[n.id];S.sel=null;S.msg=""}
+function canDel(n){if(n.t!="r"||n.fixed)return false;const rem=S.nodes.filter(x=>x.t=="r"&&x.id!=n.id),seen=new Set(rem.filter(x=>x.fixed).map(x=>x.id)),q=[...seen];
+ while(q.length){const id=q.shift();S.nodes.forEach(c=>{if(c.t!="c"||c.a==null||c.b==null||c.a==n.id||c.b==n.id)return;const o=c.a==id?c.b:c.b==id?c.a:null;if(o!=null&&!seen.has(o)){seen.add(o);q.push(o)}})}
+ return rem.every(x=>seen.has(x.id))}
+function del(){const n=N(S.sel),cs=S.nodes.filter(c=>c.t=="c"&&(c.a==n.id||c.b==n.id)),drop=new Set([n.id]);
+ cs.forEach(c=>{if(c.fixed){if(c.a==n.id)c.a=null;if(c.b==n.id)c.b=null}else{const o=N(c.a==n.id?c.b:c.a);if(o)o.slots[c.a==o.id?c.k:(c.k+3)%6]=0;drop.add(c.id);delete S.d[c.id]}});
+ S.nodes=S.nodes.filter(x=>!drop.has(x.id));delete S.d[n.id];S.sel=null;S.msg=""}
 
 // Sacchetto segreto: i conteggi non vengono mai mostrati
 function draw(){const k=Object.keys(S.bag).filter(t=>S.bag[t]>0),tot=k.reduce((s,t)=>s+S.bag[t],0);if(!tot)return null;
@@ -199,6 +212,8 @@ $("side").onclick=e=>{if(busy)return;const b=e.target.closest("[data-a]");if(!b|
  else if(a=="start"){if(!start())return}
  else if(a=="cancel"){S.bag[S.pend]++;S.pend=null}
  else if(a=="d"){const o=S.d[S.sel]=S.d[S.sel]||{};o[x]=Math.max(0,(o[x]||0)+ +y)}
+ else if(a=="cn"){const n=N(S.sel);n.num=String(n.num)==x?"":x}
+ else if(a=="exp"){const c=N(S.sel);S.dot={n:c.a,k:c.k};S.sel=null;S.msg=""}
  else if(a=="close"){S.sel=null;S.msg=""}
  else if(a=="del")del();
  else if(a=="pick")return place(x);
