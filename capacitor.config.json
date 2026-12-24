@@ -1,0 +1,10 @@
+{
+  "appId": "it.meltiani.nemesis",
+  "appName": "Meltiani Companion",
+  "webDir": "www",
+  "backgroundColor": "#04262a",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto",
+    "backgroundColor": "#04262a"
+  }
+}
