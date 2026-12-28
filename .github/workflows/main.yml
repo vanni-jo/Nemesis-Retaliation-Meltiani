@@ -30,6 +30,11 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Configura Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Accetta licenze Android SDK
         run: |
           if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
@@ -45,6 +50,100 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Genera icone launcher Android da assets/icon-only.png
+        run: |
+          if [ ! -f "assets/icon-only.png" ]; then
+            echo "Errore: file assets/icon-only.png mancante nel repository." >&2
+            exit 1
+          fi
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          import os, glob
+          from PIL import Image, ImageDraw
+
+          res_dir = "android/app/src/main/res"
+          src = Image.open("assets/icon-only.png").convert("RGBA")
+          resample = Image.Resampling.LANCZOS
+
+          # Rimuove eventuali icone predefinite Capacitor (.png/.webp/.xml) per evitare conflitti aapt2
+          for pat in (
+              "mipmap-*/ic_launcher*",
+              "drawable/ic_launcher_background.xml",
+              "drawable-v24/ic_launcher_foreground.xml",
+          ):
+              for path in glob.glob(os.path.join(res_dir, pat)):
+                  os.remove(path)
+
+          # Colore di sfondo adattivo bianco puro (#FFFFFF)
+          values_dir = os.path.join(res_dir, "values")
+          os.makedirs(values_dir, exist_ok=True)
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<resources>\n'
+                  '    <color name="ic_launcher_background">#FFFFFF</color>\n'
+                  '</resources>\n'
+              )
+
+          # Definizione Adaptive Icon (Android 8+)
+          anydpi_dir = os.path.join(res_dir, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          adaptive_xml = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              '</adaptive-icon>\n'
+          )
+          for fname in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              with open(os.path.join(anydpi_dir, fname), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+
+          # Densita Android standard (legacy 48dp, adaptive 108dp)
+          densities = {
+              "mdpi": (48, 108),
+              "hdpi": (72, 162),
+              "xhdpi": (96, 216),
+              "xxhdpi": (144, 324),
+              "xxxhdpi": (192, 432),
+          }
+
+          def round_icon(base_img, size_px, inner_frac=0.86):
+              hi = size_px * 4
+              canvas = Image.new("RGBA", (hi, hi), (255, 255, 255, 255))
+              inner = int(round(hi * inner_frac))
+              scaled = base_img.resize((inner, inner), resample)
+              canvas.paste(scaled, ((hi - inner) // 2, (hi - inner) // 2), scaled)
+              mask = Image.new("L", (hi, hi), 0)
+              ImageDraw.Draw(mask).ellipse([0, 0, hi - 1, hi - 1], fill=255)
+              out = Image.new("RGBA", (hi, hi), (0, 0, 0, 0))
+              out.paste(canvas, (0, 0), mask)
+              return out.resize((size_px, size_px), resample)
+
+          for dpi, (leg_px, fg_px) in densities.items():
+              mdir = os.path.join(res_dir, f"mipmap-{dpi}")
+              os.makedirs(mdir, exist_ok=True)
+
+              # 1) Foreground adattivo: scala 58% su 108dp cosi gli artigli restano nella safe-zone
+              fg = Image.new("RGBA", (fg_px, fg_px), (255, 255, 255, 255))
+              inner_fg = int(round(fg_px * 0.58))
+              s_fg = src.resize((inner_fg, inner_fg), resample)
+              fg.paste(s_fg, ((fg_px - inner_fg) // 2, (fg_px - inner_fg) // 2), s_fg)
+              fg.save(os.path.join(mdir, "ic_launcher_foreground.png"), "PNG", optimize=True)
+
+              # 2) Legacy quadrata (Android <= 7.1)
+              sq = Image.new("RGB", (leg_px, leg_px), (255, 255, 255))
+              s_sq = src.resize((leg_px, leg_px), resample)
+              sq.paste(s_sq.convert("RGB"), (0, 0), s_sq.split()[3])
+              sq.save(os.path.join(mdir, "ic_launcher.png"), "PNG", optimize=True)
+
+              # 3) Legacy circolare (Android <= 7.1)
+              rd = round_icon(src, leg_px, inner_frac=0.86)
+              rd.save(os.path.join(mdir, "ic_launcher_round.png"), "PNG", optimize=True)
+
+          print("Icone launcher Android generate correttamente.")
+          PY
 
       - name: Compila APK debug
         working-directory: android
